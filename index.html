@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>故鄉愛心捐款推薦計算器</title>
+<style>
+:root{
+  --bg:#f6f7fb; --card:#fff; --text:#1f2937; --muted:#6b7280;
+  --line:#e5e7eb; --main:#2563eb; --good:#16a34a; --warn:#f59e0b; --bad:#dc2626;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans KR","Noto Sans TC",Arial,sans-serif;
+  line-height:1.55;
+}
+.wrap{max-width:920px;margin:0 auto;padding:18px}
+.topbar{display:flex;justify-content:flex-end;margin-bottom:10px}
+.langBox{
+  display:flex;gap:8px;align-items:center;background:var(--card);
+  border:1px solid var(--line);border-radius:12px;padding:8px 10px;
+}
+select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.card{
+  background:var(--card); border:1px solid var(--line); border-radius:18px;
+  padding:22px; box-shadow:0 8px 26px rgba(15,23,42,.06); margin-bottom:16px;
+}
+h1{font-size:26px;margin:0 0 8px}
+h2{font-size:19px;margin:0 0 12px}
+.desc{color:var(--muted);margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+label{font-weight:700;font-size:14px;margin-bottom:6px;display:block}
+input{
+  width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;
+  font-size:16px;background:#fff;
+}
+.help{font-size:12px;color:var(--muted);margin-top:5px}
+button{
+  width:100%;margin-top:14px;padding:13px 16px;border:0;border-radius:12px;
+  background:var(--main);color:white;font-weight:800;font-size:16px;cursor:pointer;
+}
+.resultBox{display:none}
+.badge{
+  display:inline-block;padding:5px 10px;border-radius:999px;font-weight:800;
+  font-size:13px;margin-bottom:8px;
+}
+.good{background:#dcfce7;color:#166534}.warn{background:#fef3c7;color:#92400e}.bad{background:#fee2e2;color:#991b1b}
+table{width:100%;border-collapse:collapse;margin-top:10px;overflow:hidden;border-radius:12px}
+th,td{border-bottom:1px solid var(--line);padding:11px 9px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{background:#f9fafb;font-size:13px;color:#374151}
+.reco{font-weight:900;color:var(--main)}
+.noteList{padding-left:20px;margin:8px 0}
+.tip{
+  border-left:5px solid var(--main);background:#eff6ff;padding:14px;border-radius:12px;margin-top:12px;
+}
+.warnBox{
+  border-left:5px solid var(--bad);background:#fff1f2;padding:14px;border-radius:12px;margin-top:12px;
+}
+.faqItem{margin-bottom:14px}
+.faqQ{font-weight:900;margin-bottom:4px}
+.small{font-size:12px;color:var(--muted)}
+.footer{font-size:12px;color:var(--muted);text-align:center;margin:18px 0}
+
+/* Gate screen */
+.gate{
+  position:fixed; inset:0; z-index:9999;
+  display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(135deg,#f8fafc,#dbeafe);
+  padding:18px;
+}
+.gateCard{
+  width:100%; max-width:660px; background:white; border:1px solid var(--line);
+  border-radius:22px; padding:26px; box-shadow:0 20px 60px rgba(15,23,42,.18);
+}
+.gateIcon{font-size:34px;margin-bottom:8px}
+.gateTitle{font-size:25px;font-weight:900;margin:0 0 12px;color:#991b1b}
+.gateText{font-size:16px;margin:8px 0}
+.gateStrong{
+  background:#fee2e2;border:1px solid #fecaca;color:#7f1d1d;
+  padding:14px;border-radius:14px;margin:14px 0;font-weight:800;
+}
+.gateCheck{
+  display:flex;gap:10px;align-items:flex-start;
+  background:#f9fafb;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:14px;
+}
+.gateCheck input{width:auto;margin-top:4px}
+.gate button:disabled{background:#9ca3af;cursor:not-allowed}
+.mainContent{display:none}
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <div class="gateCard">
+    <div class="topbar" style="margin-bottom:0">
+      <div class="langBox">
+        <span id="gateLangLabel">語言</span>
+        <select id="gateLang" onchange="syncLangFromGate()">
+          <option value="zh" selected>繁體中文</option>
+          <option value="ko">한국어</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="gateIcon">⚠️</div>
+    <h1 class="gateTitle" id="gateTitle">禁止未經授權轉發或散布</h1>
+    <p class="gateText" id="gateP1">本工具為 Vincent 個人製作之參考資料。</p>
+    <div class="gateStrong" id="gateP2">
+      未經 Vincent 明確許可，不得向其他同事、外部人士或第三方轉發、分享、散布、複製或提供使用。
+    </div>
+    <p class="gateText" id="gateP3">本工具僅限 Vincent 直接介紹及允許之人員使用。</p>
+    <p class="small" id="gateP4">本工具並非公司正式文件，也不是正式稅務計算系統。計算結果僅供參考。</p>
+
+    <label class="gateCheck">
+      <input type="checkbox" id="agreeCheck" onchange="toggleGateBtn()">
+      <span id="agreeText">我已了解以上內容，並同意不任意轉發、分享或散布本工具。</span>
+    </label>
+    <button id="enterBtn" onclick="enterApp()" disabled>我已了解，進入計算器</button>
+  </div>
+</div>
+
+<div class="mainContent" id="mainContent">
+<div class="wrap">
+  <div class="topbar">
+    <div class="langBox">
+      <span id="langLabel">語言</span>
+      <select id="lang" onchange="setLang()">
+        <option value="zh" selected>繁體中文</option>
+        <option value="ko">한국어</option>
+      </select>
+    </div>
+  </div>
+
+  <section class="card">
+    <h1 id="title">故鄉愛心捐款推薦計算器</h1>
+    <p class="desc" id="subtitle">輸入每月薪資與稅額，即可粗略判斷適合捐款 10萬、15萬或20萬韓元。</p>
+
+    <div class="tip">
+      <b id="topTipTitle">先看重點</b>
+      <p id="topTipText" style="margin:6px 0 0">一般受薪員工若每月有固定扣繳所得稅，通常可先考慮 10萬韓元捐款。</p>
+    </div>
+
+    <div class="grid" style="margin-top:14px">
+      <div>
+        <label id="salaryLabel">每月薪資（稅前，韓元）</label>
+        <input id="salary" type="number" inputmode="numeric" placeholder="例：3500000">
+        <div class="help" id="salaryHelp">用於參考判斷，實際以所得稅為主。</div>
+      </div>
+      <div>
+        <label id="incomeTaxLabel">每月所得稅（韓元）</label>
+        <input id="incomeTax" type="number" inputmode="numeric" placeholder="例：139440">
+        <div class="help" id="incomeTaxHelp">薪資單上的「所得稅／근로소득세」。</div>
+      </div>
+      <div>
+        <label id="localTaxLabel">每月地方所得稅（韓元）</label>
+        <input id="localTax" type="number" inputmode="numeric" placeholder="例：13940">
+        <div class="help" id="localTaxHelp">可不填；通常為所得稅的10%左右。</div>
+      </div>
+    </div>
+
+    <button onclick="calc()" id="calcBtn">計算推薦金額</button>
+  </section>
+
+  <section class="card resultBox" id="resultBox">
+    <h2 id="resultTitle">計算結果</h2>
+    <div id="summary"></div>
+    <table>
+      <thead>
+        <tr>
+          <th id="thDonation">捐款金額</th>
+          <th id="thCredit">預估稅額扣抵</th>
+          <th id="thGift">答禮品估值</th>
+          <th id="thNet">扣除稅額後負擔</th>
+          <th id="thTotal">含答禮品後效果</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="small" id="resultNote"></p>
+  </section>
+
+  <section class="card">
+    <h2 id="explainTitle">簡單說明</h2>
+    <ul class="noteList">
+      <li id="ex1">故鄉愛心捐款的稅額扣抵，是從您實際要繳的稅金中扣除。</li>
+      <li id="ex2">10萬韓元以內通常最划算，因為可享100%稅額扣抵。</li>
+      <li id="ex3">10萬～20萬韓元區間，2026年基準約可享44%稅額扣抵。</li>
+      <li id="ex4">答禮品通常可選擇捐款額約30%以內的品項。</li>
+    </ul>
+
+    <div class="tip">
+      <b id="safeTitle">不用太擔心的情況</b>
+      <p id="safeText" style="margin:6px 0 0">
+        若薪資單中每月皆有固定扣繳所得稅，一般情況下大多可享有 10萬韓元故鄉愛心捐款稅額扣抵。
+      </p>
+    </div>
+
+    <div class="tip">
+      <b id="tipTitle">推薦小技巧</b>
+      <p id="tipText" style="margin:6px 0 0">
+        若活動仍在進行中，可透過 Happy Point App 的活動頁面進入 WeGive 申請；10萬韓元以上捐款時，除原本答禮品外，可能還可獲得 Baskin Robbins 31 冰淇淋 Pint 兌換券。請以 App 內當期活動條件為準。
+      </p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 id="faqTitle">常見問題</h2>
+    <div class="faqItem">
+      <div class="faqQ" id="faqQ1">Q. 捐款後有可能無法獲得全部稅額扣抵嗎？</div>
+      <div id="faqA1">有可能，但一般受薪員工獲得 10萬韓元稅額扣抵的機率相當高。若薪資較低、每月所得稅非常少，或年末精算後的決定稅額低於10萬韓元，則可能無法完全享有扣抵。</div>
+    </div>
+    <div class="faqItem">
+      <div class="faqQ" id="faqQ2">Q. 每月所得稅大約多少比較安全？</div>
+      <div id="faqA2">參考標準：每月所得稅1萬韓元以上，大多數情況沒有問題；3萬韓元以上可考慮10萬～15萬韓元；10萬韓元以上可考慮20萬韓元。</div>
+    </div>
+    <div class="faqItem">
+      <div class="faqQ" id="faqQ3">Q. 計算結果是否100%準確？</div>
+      <div id="faqA3">不是。本工具僅供參考，實際結果可能受到扶養親屬、保險費、醫療費、教育費、信用卡使用額、住宅相關扣除項目等因素影響。</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="warnBox">
+      <b id="shareTitle">禁止未經授權轉發或散布</b>
+      <p id="shareText" style="margin:6px 0 0">
+        本工具為 Vincent 個人製作之參考資料。未經 Vincent 明確許可，不得向第三方轉發、分享、散布、複製或提供使用。
+      </p>
+    </div>
+  </section>
+
+  <div class="footer" id="footer">
+    ※ 本工具為簡易試算。實際年末精算結果會因扶養家屬、保險、信用卡、住宅資金等扣除項目而不同。
+  </div>
+</div>
+</div>
+
+<script>
+const TXT = {
+ zh:{
+  htmlLang:"zh-Hant", gateLangLabel:"語言", langLabel:"語言",
+  gateTitle:"禁止未經授權轉發或散布",
+  gateP1:"本工具為 Vincent 個人製作之參考資料。",
+  gateP2:"未經 Vincent 明確許可，不得向其他同事、外部人士或第三方轉發、分享、散布、複製或提供使用。",
+  gateP3:"本工具僅限 Vincent 直接介紹及允許之人員使用。",
+  gateP4:"本工具並非公司正式文件，也不是正式稅務計算系統。計算結果僅供參考。",
+  agreeText:"我已了解以上內容，並同意不任意轉發、分享或散布本工具。",
+  enterBtn:"我已了解，進入計算器",
+
+  title:"故鄉愛心捐款推薦計算器",
+  subtitle:"輸入每月薪資與稅額，即可粗略判斷適合捐款 10萬、15萬或20萬韓元。",
+  topTipTitle:"先看重點", topTipText:"一般受薪員工若每月有固定扣繳所得稅，通常可先考慮 10萬韓元捐款。",
+  salaryLabel:"每月薪資（稅前，韓元）", salaryHelp:"用於參考判斷，實際以所得稅為主。",
+  incomeTaxLabel:"每月所得稅（韓元）", incomeTaxHelp:"薪資單上的「所得稅／근로소득세」。",
+  localTaxLabel:"每月地方所得稅（韓元）", localTaxHelp:"可不填；通常為所得稅的10%左右。",
+  calcBtn:"計算推薦金額", resultTitle:"計算結果",
+  thDonation:"捐款金額", thCredit:"預估稅額扣抵", thGift:"答禮品估值", thNet:"扣除稅額後負擔", thTotal:"含答禮品後效果",
+  reco:"推薦", caution:"注意",
+  low:"可能無法完全享有10萬韓元稅額扣抵。建議先確認年末精算後的決定稅額。",
+  ten:"建議以10萬韓元為主，效率最高。",
+  fifteen:"可考慮15萬韓元；若答禮品能實際使用，整體效果不錯。",
+  twenty:"可考慮20萬韓元；稅額承受能力看起來足夠。",
+  resultNote:"※ 稅額扣抵採簡易估算：10萬韓元以內100%，10萬～20萬韓元區間44%。地方所得稅、個人扣除項目等可能影響最終結果。",
+  explainTitle:"簡單說明",
+  ex1:"故鄉愛心捐款的稅額扣抵，是從您實際要繳的稅金中扣除。",
+  ex2:"10萬韓元以內通常最划算，因為可享100%稅額扣抵。",
+  ex3:"10萬～20萬韓元區間，2026年基準約可享44%稅額扣抵。",
+  ex4:"答禮品通常可選擇捐款額約30%以內的品項。",
+  safeTitle:"不用太擔心的情況",
+  safeText:"若薪資單中每月皆有固定扣繳所得稅，一般情況下大多可享有 10萬韓元故鄉愛心捐款稅額扣抵。",
+  tipTitle:"推薦小技巧",
+  tipText:"若活動仍在進行中，可透過 Happy Point App 的活動頁面進入 WeGive 申請；10萬韓元以上捐款時，除原本答禮品外，可能還可獲得 Baskin Robbins 31 冰淇淋 Pint 兌換券。請以 App 內當期活動條件為準。",
+  faqTitle:"常見問題",
+  faqQ1:"Q. 捐款後有可能無法獲得全部稅額扣抵嗎？",
+  faqA1:"有可能，但一般受薪員工獲得 10萬韓元稅額扣抵的機率相當高。若薪資較低、每月所得稅非常少，或年末精算後的決定稅額低於10萬韓元，則可能無法完全享有扣抵。",
+  faqQ2:"Q. 每月所得稅大約多少比較安全？",
+  faqA2:"參考標準：每月所得稅1萬韓元以上，大多數情況沒有問題；3萬韓元以上可考慮10萬～15萬韓元；10萬韓元以上可考慮20萬韓元。",
+  faqQ3:"Q. 計算結果是否100%準確？",
+  faqA3:"不是。本工具僅供參考，實際結果可能受到扶養親屬、保險費、醫療費、教育費、信用卡使用額、住宅相關扣除項目等因素影響。",
+  shareTitle:"禁止未經授權轉發或散布",
+  shareText:"本工具為 Vincent 個人製作之參考資料。未經 Vincent 明確許可，不得向第三方轉發、分享、散布、複製或提供使用。",
+  footer:"※ 本工具為簡易試算。實際年末精算結果會因扶養家屬、保險、信用卡、住宅資金等扣除項目而不同。",
+  won:"韓元"
+ },
+ ko:{
+  htmlLang:"ko", gateLangLabel:"언어", langLabel:"언어",
+  gateTitle:"무단 공유·배포 금지",
+  gateP1:"본 계산기는 Vincent 개인이 제작한 참고용 자료입니다.",
+  gateP2:"Vincent의 명시적인 허가 없이 다른 직원, 외부인 또는 제3자에게 전달, 공유, 배포, 복제하거나 사용하게 하는 것을 금지합니다.",
+  gateP3:"본 계산기는 Vincent가 직접 안내하고 허용한 사람만 사용할 수 있습니다.",
+  gateP4:"본 계산기는 회사 공식 자료가 아니며, 공식 세무 계산 시스템도 아닙니다. 계산 결과는 참고용입니다.",
+  agreeText:"위 내용을 확인했으며, 본 계산기를 임의로 전달·공유·배포하지 않겠습니다.",
+  enterBtn:"인지했습니다. 계산기로 이동",
+
+  title:"고향사랑기부 추천 계산기",
+  subtitle:"월급과 세금 정보를 입력하면 10만 원, 15만 원, 20만 원 중 어느 정도가 적절한지 간단히 확인할 수 있습니다.",
+  topTipTitle:"먼저 보는 핵심", topTipText:"일반 근로자가 매월 소득세를 일정하게 납부하고 있다면 보통 10만 원 기부를 우선 검토할 수 있습니다.",
+  salaryLabel:"월급(세전, 원)", salaryHelp:"참고용입니다. 실제 판단은 소득세가 더 중요합니다.",
+  incomeTaxLabel:"월 소득세(원)", incomeTaxHelp:"급여명세서의 ‘소득세/근로소득세’ 항목입니다.",
+  localTaxLabel:"월 지방소득세(원)", localTaxHelp:"선택 입력입니다. 보통 소득세의 약 10%입니다.",
+  calcBtn:"추천 금액 계산하기", resultTitle:"계산 결과",
+  thDonation:"기부금", thCredit:"예상 세액공제", thGift:"답례품 예상", thNet:"세액공제 후 부담", thTotal:"답례품 포함 효과",
+  reco:"추천", caution:"주의",
+  low:"10만 원 세액공제를 전부 못 받을 가능성이 있습니다. 연말정산 결정세액을 먼저 확인하는 것이 좋습니다.",
+  ten:"10만 원 기부를 우선 추천합니다. 효율이 가장 좋습니다.",
+  fifteen:"15만 원도 검토 가능합니다. 답례품을 잘 활용한다면 괜찮습니다.",
+  twenty:"20만 원도 검토 가능합니다. 현재 세금 수준이면 공제 여력은 충분해 보입니다.",
+  resultNote:"※ 세액공제는 간이 계산입니다: 10만 원 이하 100%, 10만~20만 원 구간 44%. 지방소득세와 개인별 공제 항목에 따라 실제 결과는 달라질 수 있습니다.",
+  explainTitle:"간단 설명",
+  ex1:"고향사랑기부 세액공제는 실제 내야 할 세금에서 차감되는 방식입니다.",
+  ex2:"10만 원까지는 보통 가장 효율이 좋습니다. 100% 세액공제 대상이기 때문입니다.",
+  ex3:"10만~20만 원 구간은 2026년 기준 약 44% 세액공제로 계산했습니다.",
+  ex4:"답례품은 보통 기부금의 약 30% 이내에서 선택할 수 있습니다.",
+  safeTitle:"너무 걱정하지 않아도 되는 경우",
+  safeText:"급여명세서에 매월 소득세가 일정 금액 이상 공제되고 있다면, 대부분의 경우 고향사랑기부 10만 원 세액공제를 받을 수 있습니다.",
+  tipTitle:"추천 팁",
+  tipText:"행사가 진행 중이라면 해피포인트 앱 이벤트 페이지를 통해 위기브(WeGive)로 신청해 보세요. 10만 원 이상 기부 시 기존 답례품 외에 배스킨라빈스31 파인트 쿠폰을 받을 수 있는 이벤트가 있을 수 있습니다. 단, 실제 지급 여부와 기간은 앱 내 당기 행사 조건을 기준으로 확인해 주세요.",
+  faqTitle:"자주 묻는 질문",
+  faqQ1:"Q. 기부했는데 세액공제를 못 받을 수도 있나요?",
+  faqA1:"가능성은 있습니다. 다만 일반적인 근로소득자라면 10만 원 기부에 대한 세액공제를 받을 가능성이 높습니다. 급여가 매우 낮거나, 매월 소득세가 거의 없거나, 연말정산 후 결정세액이 10만 원 미만이면 전액 공제가 어려울 수 있습니다.",
+  faqQ2:"Q. 월 소득세가 얼마 정도면 괜찮나요?",
+  faqA2:"대략적으로 월 소득세 1만 원 이상이면 대부분 문제없는 편이고, 3만 원 이상이면 10만~15만 원, 10만 원 이상이면 20만 원도 검토할 수 있습니다.",
+  faqQ3:"Q. 계산 결과가 100% 정확한가요?",
+  faqA3:"아닙니다. 본 계산기는 참고용이며 실제 결과는 부양가족, 보험료, 의료비, 교육비, 신용카드 사용액, 주택 관련 공제 등에 따라 달라질 수 있습니다.",
+  shareTitle:"무단 공유·배포 금지",
+  shareText:"본 계산기는 Vincent 개인이 제작한 참고용 자료입니다. Vincent의 명시적인 허가 없이 제3자에게 전달, 공유, 배포 또는 복제하는 것을 금지합니다.",
+  footer:"※ 본 계산기는 간이 참고용입니다. 실제 연말정산 결과는 부양가족, 보험료, 신용카드, 주택자금 등 개인별 공제 항목에 따라 달라질 수 있습니다.",
+  won:"원"
+ }
+};
+
+function fmt(n){ return Math.round(n).toLocaleString(); }
+
+function applyText(l){
+ const x=TXT[l];
+ document.documentElement.lang=x.htmlLang;
+ for(const k of [
+  "gateLangLabel","gateTitle","gateP1","gateP2","gateP3","gateP4","agreeText","enterBtn",
+  "langLabel","title","subtitle","topTipTitle","topTipText","salaryLabel","salaryHelp",
+  "incomeTaxLabel","incomeTaxHelp","localTaxLabel","localTaxHelp","calcBtn","resultTitle",
+  "thDonation","thCredit","thGift","thNet","thTotal","resultNote","explainTitle",
+  "ex1","ex2","ex3","ex4","safeTitle","safeText","tipTitle","tipText","faqTitle",
+  "faqQ1","faqA1","faqQ2","faqA2","faqQ3","faqA3","shareTitle","shareText","footer"
+ ]){
+   const el=document.getElementById(k);
+   if(el) el.innerText=x[k];
+ }
+}
+
+function syncLangFromGate(){
+ const l=document.getElementById("gateLang").value;
+ document.getElementById("lang").value=l;
+ applyText(l);
+ if(document.getElementById("resultBox").style.display==="block") calc();
+}
+
+function setLang(){
+ const l=document.getElementById("lang").value;
+ document.getElementById("gateLang").value=l;
+ applyText(l);
+ if(document.getElementById("resultBox").style.display==="block") calc();
+}
+
+function toggleGateBtn(){
+ document.getElementById("enterBtn").disabled = !document.getElementById("agreeCheck").checked;
+}
+
+function enterApp(){
+ document.getElementById("gate").style.display="none";
+ document.getElementById("mainContent").style.display="block";
+ window.scrollTo(0,0);
+}
+
+function credit(donation){
+ if(donation<=100000) return donation;
+ return 100000 + (donation-100000)*0.44;
+}
+
+function calc(){
+ const l=document.getElementById("lang").value, x=TXT[l];
+ const incomeTax=Number(document.getElementById("incomeTax").value||0);
+ const yearlyTax=incomeTax*12;
+ let msg="", cls="good", best=100000;
+ if(yearlyTax < 100000){ msg=x.low; cls="bad"; best=0; }
+ else if(yearlyTax < 250000){ msg=x.ten; cls="good"; best=100000; }
+ else if(yearlyTax < 600000){ msg=x.fifteen; cls="good"; best=150000; }
+ else { msg=x.twenty; cls="good"; best=200000; }
+
+ document.getElementById("summary").innerHTML =
+   `<span class="badge ${cls}">${cls==="bad"?x.caution:x.reco}</span><br><b>${msg}</b>`;
+
+ const donations=[100000,150000,200000];
+ let rows="";
+ for(const d of donations){
+   const c=Math.min(credit(d), yearlyTax);
+   const gift=d*0.30;
+   const net=d-c;
+   const totalEffect=c+gift-d;
+   const mark=(d===best) ? ` <span class="reco">★</span>` : "";
+   rows += `<tr>
+    <td>${fmt(d)} ${x.won}${mark}</td>
+    <td>${fmt(c)} ${x.won}</td>
+    <td>${fmt(gift)} ${x.won}</td>
+    <td>${fmt(net)} ${x.won}</td>
+    <td>${totalEffect>=0?"+":""}${fmt(totalEffect)} ${x.won}</td>
+   </tr>`;
+ }
+ document.getElementById("rows").innerHTML=rows;
+ document.getElementById("resultBox").style.display="block";
+}
+applyText("zh");
+</script>
+</body>
+</html>
